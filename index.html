@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador de Modulación Digital</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep:    #050a0f;
+      --bg-panel:   #0b1520;
+      --bg-card:    #0f1e2e;
+      --border:     #1a3350;
+      --accent:     #00d4ff;
+      --ask-color:  #ff6b35;
+      --fsk-color:  #7fff47;
+      --psk-color:  #bf7fff;
+      --qam-color:  #ffd700;
+      --text:       #c8dce8;
+      --text-dim:   #4a6478;
+      --glow:       0 0 18px rgba(0,212,255,0.25);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Exo 2', sans-serif;
+      background: var(--bg-deep);
+      color: var(--text);
+      min-height: 100vh;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(0,212,255,0.06) 0%, transparent 70%),
+        repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(0,212,255,0.03) 40px),
+        repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(0,212,255,0.03) 40px);
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: linear-gradient(135deg, #060d16 0%, #091828 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 24px rgba(0,0,0,0.6);
+    }
+    .logo-icon {
+      width: 42px; height: 42px;
+      background: linear-gradient(135deg, var(--accent), #0066ff);
+      border-radius: 8px;
+      display: grid; place-items: center;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 1.1rem;
+      color: #fff;
+      box-shadow: var(--glow);
+    }
+    header h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #fff;
+    }
+    header p {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      font-family: 'Share Tech Mono', monospace;
+      letter-spacing: 0.06em;
+      margin-top: 1px;
+    }
+    .badge {
+      margin-left: auto;
+      background: rgba(0,212,255,0.1);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 0.2rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.7rem;
+      font-family: 'Share Tech Mono', monospace;
+      letter-spacing: 0.1em;
+    }
+
+    /* ── LAYOUT ── */
+    main {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      grid-template-rows: auto;
+      gap: 1.25rem;
+      padding: 1.25rem;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    /* ── SIDEBAR (controls) ── */
+    aside {
+      grid-row: 1 / 3;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0.5;
+    }
+    .card-title {
+      font-size: 0.7rem;
+      font-family: 'Share Tech Mono', monospace;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .card-title::before {
+      content: '';
+      display: inline-block;
+      width: 4px; height: 4px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 6px var(--accent);
+    }
+
+    /* ── FORM CONTROLS ── */
+    .form-group {
+      margin-bottom: 1rem;
+    }
+    label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      margin-bottom: 0.35rem;
+      font-family: 'Share Tech Mono', monospace;
+      letter-spacing: 0.06em;
+    }
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.9rem;
+      padding: 0.55rem 0.75rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(0,212,255,0.12);
+    }
+    input[type="text"].error { border-color: #ff4444; }
+
+    .error-msg {
+      color: #ff6464;
+      font-size: 0.68rem;
+      font-family: 'Share Tech Mono', monospace;
+      margin-top: 0.3rem;
+      display: none;
+    }
+    .error-msg.visible { display: block; }
+
+    /* modulation radio buttons */
+    .mod-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+    .mod-btn {
+      position: relative;
+    }
+    .mod-btn input[type="radio"] {
+      position: absolute;
+      opacity: 0; width: 0; height: 0;
+    }
+    .mod-btn label {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.2rem;
+      padding: 0.6rem 0.4rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: var(--bg-panel);
+      margin-bottom: 0;
+      font-family: 'Exo 2', sans-serif;
+      font-size: 0.8rem;
+      letter-spacing: 0.02em;
+    }
+    .mod-btn label .abbr {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 1rem;
+      font-weight: bold;
+    }
+    .mod-btn input:checked + label { color: #fff; }
+
+    .mod-btn[data-mod="ASK"] input:checked + label { border-color: var(--ask-color); box-shadow: 0 0 12px rgba(255,107,53,0.3); background: rgba(255,107,53,0.1); }
+    .mod-btn[data-mod="ASK"] label:hover { border-color: var(--ask-color); }
+    .mod-btn[data-mod="ASK"] .abbr { color: var(--ask-color); }
+
+    .mod-btn[data-mod="FSK"] input:checked + label { border-color: var(--fsk-color); box-shadow: 0 0 12px rgba(127,255,71,0.25); background: rgba(127,255,71,0.08); }
+    .mod-btn[data-mod="FSK"] label:hover { border-color: var(--fsk-color); }
+    .mod-btn[data-mod="FSK"] .abbr { color: var(--fsk-color); }
+
+    .mod-btn[data-mod="PSK"] input:checked + label { border-color: var(--psk-color); box-shadow: 0 0 12px rgba(191,127,255,0.3); background: rgba(191,127,255,0.1); }
+    .mod-btn[data-mod="PSK"] label:hover { border-color: var(--psk-color); }
+    .mod-btn[data-mod="PSK"] .abbr { color: var(--psk-color); }
+
+    .mod-btn[data-mod="QAM"] input:checked + label { border-color: var(--qam-color); box-shadow: 0 0 12px rgba(255,215,0,0.3); background: rgba(255,215,0,0.1); }
+    .mod-btn[data-mod="QAM"] label:hover { border-color: var(--qam-color); }
+    .mod-btn[data-mod="QAM"] .abbr { color: var(--qam-color); }
+
+    /* range sliders */
+    .range-group {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    input[type="range"] {
+      flex: 1;
+      -webkit-appearance: none;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--border);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      box-shadow: 0 0 8px var(--accent);
+    }
+    .range-val {
+      min-width: 3rem;
+      text-align: right;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.82rem;
+      color: var(--accent);
+    }
+
+    /* buttons */
+    .btn {
+      width: 100%;
+      padding: 0.65rem 1rem;
+      border-radius: 8px;
+      border: none;
+      font-family: 'Exo 2', sans-serif;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.04em;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #0066cc, #00aaff);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(0,150,255,0.3);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,150,255,0.45); }
+    .btn-secondary {
+      background: var(--bg-panel);
+      color: var(--text-dim);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── MAIN VISUALIZATION AREA ── */
+    section.vis-section { display: flex; flex-direction: column; gap: 1.25rem; }
+
+    .vis-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+    }
+
+    .canvas-wrap {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 1rem 1rem;
+      position: relative;
+    }
+    .canvas-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      color: var(--text-dim);
+      margin-bottom: 0.5rem;
+      text-transform: uppercase;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 6px;
+    }
+
+    /* bit display */
+    .bits-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-top: 0.5rem;
+    }
+    .bit-cell {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.85rem;
+      width: 28px; height: 28px;
+      display: grid; place-items: center;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      transition: all 0.15s;
+    }
+    .bit-cell.b1 { background: rgba(0,212,255,0.12); border-color: var(--accent); color: var(--accent); }
+    .bit-cell.b0 { background: rgba(255,255,255,0.04); }
+
+    /* info bar */
+    .info-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    .info-chip {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.35rem 0.75rem;
+      font-size: 0.72rem;
+    }
+    .info-chip span { font-family: 'Share Tech Mono', monospace; color: var(--accent); }
+
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      font-family: 'Share Tech Mono', monospace;
+      border-top: 1px solid var(--border);
+      margin-top: 1rem;
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      main { grid-template-columns: 1fr; padding: 0.75rem; }
+      aside { grid-row: auto; }
+      .vis-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) {
+      header { flex-wrap: wrap; }
+      .badge { margin-left: 0; }
+      .mod-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-icon" aria-hidden="true">∿</div>
+  <div>
+    <h1>Simulador de Modulación Digital</h1>
+    <p>TELECOMUNICACIONES &amp; ELECTRÓNICA · Universidad de Oriente</p>
+  </div>
+  <span class="badge">v1.0 ASK/FSK/PSK/QAM</span>
+</header>
+
+<main>
+  <!-- ══ SIDEBAR ══ -->
+  <aside aria-label="Panel de configuración">
+
+    <!-- Secuencia de bits -->
+    <article class="card">
+      <div class="card-title">Secuencia Binaria</div>
+
+      <div class="form-group">
+        <label for="bitInput">Bits de entrada (solo 0s y 1s)</label>
+        <input
+          type="text"
+          id="bitInput"
+          value="10110010"
+          pattern="[01]+"
+          maxlength="16"
+          autocomplete="off"
+          aria-describedby="bitError"
+          aria-label="Secuencia binaria de entrada"
+        >
+        <p class="error-msg" id="bitError" role="alert">⚠ Solo se permiten caracteres 0 y 1</p>
+      </div>
+
+      <div class="bits-row" id="bitsDisplay" aria-live="polite" aria-label="Visualización de bits"></div>
+
+      <div style="margin-top:0.75rem; display:flex; gap:0.5rem;">
+        <button class="btn btn-secondary" id="btnRandom" type="button" aria-label="Generar secuencia aleatoria">
+          ↺ Aleatorio
+        </button>
+        <button class="btn btn-primary" id="btnModulate" type="button">
+          ▶ Modular
+        </button>
+      </div>
+    </article>
+
+    <!-- Tipo de modulación -->
+    <article class="card">
+      <div class="card-title">Tipo de Modulación</div>
+      <fieldset style="border:none; padding:0">
+        <legend style="font-size:0.72rem; color:var(--text-dim); font-family:'Share Tech Mono',monospace; letter-spacing:0.06em; margin-bottom:0.6rem;">
+          Seleccione el esquema de modulación
+        </legend>
+        <div class="mod-grid">
+          <div class="mod-btn" data-mod="ASK">
+            <input type="radio" name="modType" id="modASK" value="ASK" checked>
+            <label for="modASK"><span class="abbr">ASK</span>Amplitud</label>
+          </div>
+          <div class="mod-btn" data-mod="FSK">
+            <input type="radio" name="modType" id="modFSK" value="FSK">
+            <label for="modFSK"><span class="abbr">FSK</span>Frecuencia</label>
+          </div>
+          <div class="mod-btn" data-mod="PSK">
+            <input type="radio" name="modType" id="modPSK" value="PSK">
+            <label for="modPSK"><span class="abbr">PSK</span>Fase</label>
+          </div>
+          <div class="mod-btn" data-mod="QAM">
+            <input type="radio" name="modType" id="modQAM" value="QAM">
+            <label for="modQAM"><span class="abbr">QAM</span>4-QAM</label>
+          </div>
+        </div>
+      </fieldset>
+    </article>
+
+    <!-- Parámetros -->
+    <article class="card">
+      <div class="card-title">Parámetros de la Señal</div>
+
+      <div class="form-group">
+        <label for="freqCarrier">Frecuencia portadora (Hz)</label>
+        <div class="range-group">
+          <input type="range" id="freqCarrier" min="1" max="20" value="4" step="1"
+            aria-label="Frecuencia portadora">
+          <span class="range-val" id="freqCarrierVal">4 Hz</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="amplitude">Amplitud</label>
+        <div class="range-group">
+          <input type="range" id="amplitude" min="0.2" max="1" value="1" step="0.05"
+            aria-label="Amplitud de la señal">
+          <span class="range-val" id="amplitudeVal">1.00</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="bitRate">Tasa de bits (bit/s)</label>
+        <div class="range-group">
+          <input type="range" id="bitRate" min="1" max="8" value="2" step="1"
+            aria-label="Tasa de bits">
+          <span class="range-val" id="bitRateVal">2 b/s</span>
+        </div>
+      </div>
+
+      <div class="form-group" id="fskGroup" style="display:none">
+        <label for="freqDelta">Δ Frecuencia FSK (Hz)</label>
+        <div class="range-group">
+          <input type="range" id="freqDelta" min="1" max="10" value="3" step="1"
+            aria-label="Delta de frecuencia para FSK">
+          <span class="range-val" id="freqDeltaVal">3 Hz</span>
+        </div>
+      </div>
+    </article>
+
+  </aside>
+
+  <!-- ══ VISUALIZACIONES ══ -->
+  <section class="vis-section" aria-label="Área de visualización">
+
+    <!-- Info chips -->
+    <div class="info-bar" aria-label="Información de la señal">
+      <div class="info-chip">Modulación: <span id="infoMod">ASK</span></div>
+      <div class="info-chip">Bits: <span id="infoBits">8</span></div>
+      <div class="info-chip">f portadora: <span id="infoFreq">4 Hz</span></div>
+      <div class="info-chip">Amplitud: <span id="infoAmp">1.00</span></div>
+      <div class="info-chip">Bit rate: <span id="infoBR">2 b/s</span></div>
+    </div>
+
+    <!-- Señales -->
+    <div class="vis-grid">
+      <div class="canvas-wrap">
+        <div class="canvas-label">Señal Portadora (referencia)</div>
+        <canvas id="canvasCarrier" height="110" role="img" aria-label="Señal portadora de referencia"></canvas>
+      </div>
+      <div class="canvas-wrap">
+        <div class="canvas-label">Señal de Datos (Bits)</div>
+        <canvas id="canvasData" height="110" role="img" aria-label="Señal de datos binaria"></canvas>
+      </div>
+    </div>
+
+    <!-- Señal modulada -->
+    <div class="canvas-wrap">
+      <div class="canvas-label">Señal Modulada</div>
+      <canvas id="canvasModulated" height="160" role="img" aria-label="Señal modulada resultante"></canvas>
+    </div>
+
+    <!-- Constelación (solo PSK y QAM) -->
+    <div class="vis-grid" id="constellationRow">
+      <div class="canvas-wrap">
+        <div class="canvas-label">Diagrama de Constelación</div>
+        <canvas id="canvasConstellation" height="220" role="img" aria-label="Diagrama de constelación de símbolos"></canvas>
+      </div>
+      <div class="canvas-wrap">
+        <div class="canvas-label">Espectro de Frecuencia (estimado)</div>
+        <canvas id="canvasSpectrum" height="220" role="img" aria-label="Espectro de frecuencia estimado"></canvas>
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<footer>
+  <p>Simulador de Modulación Digital · Facultad de Ingenierías en Telecomunicaciones, Informática y Biomédica · Universidad de Oriente</p>
+  <p style="margin-top:0.3rem">Optativa I: Aplicaciones Web · 2026</p>
+</footer>
+
+<script>
+'use strict';
+
+// ── DOM REFS ──
+const bitInput        = document.getElementById('bitInput');
+const bitError        = document.getElementById('bitError');
+const bitsDisplay     = document.getElementById('bitsDisplay');
+const btnRandom       = document.getElementById('btnRandom');
+const btnModulate     = document.getElementById('btnModulate');
+const fskGroup        = document.getElementById('fskGroup');
+const constellRow     = document.getElementById('constellationRow');
+
+const sliderFreq      = document.getElementById('freqCarrier');
+const sliderAmp       = document.getElementById('amplitude');
+const sliderBR        = document.getElementById('bitRate');
+const sliderDelta     = document.getElementById('freqDelta');
+
+const valFreq         = document.getElementById('freqCarrierVal');
+const valAmp          = document.getElementById('amplitudeVal');
+const valBR           = document.getElementById('bitRateVal');
+const valDelta        = document.getElementById('freqDeltaVal');
+
+const infoMod         = document.getElementById('infoMod');
+const infoFreq        = document.getElementById('infoFreq');
+const infoAmp         = document.getElementById('infoAmp');
+const infoBR          = document.getElementById('infoBR');
+const infoBits        = document.getElementById('infoBits');
+
+const cCarrier        = document.getElementById('canvasCarrier');
+const cData           = document.getElementById('canvasData');
+const cModulated      = document.getElementById('canvasModulated');
+const cConst          = document.getElementById('canvasConstellation');
+const cSpectrum       = document.getElementById('canvasSpectrum');
+
+// ── COLORS ──
+const MOD_COLORS = { ASK: '#ff6b35', FSK: '#7fff47', PSK: '#bf7fff', QAM: '#ffd700' };
+
+// ── HELPERS ──
+function dpr(canvas) { return window.devicePixelRatio || 1; }
+
+function resizeCanvas(canvas) {
+  const r = dpr(canvas);
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  if (canvas.width !== w * r || canvas.height !== h * r) {
+    canvas.width  = w * r;
+    canvas.height = h * r;
+    canvas.getContext('2d').scale(r, r);
+  }
+  return { w, h };
+}
+
+function clearCanvas(canvas, ctx) {
+  const { w, h } = resizeCanvas(canvas);
+  ctx.clearRect(0, 0, w, h);
+  return { w, h };
+}
+
+function drawGrid(ctx, w, h, color = 'rgba(0,212,255,0.06)') {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 0.5;
+  const step = 40;
+  for (let x = 0; x < w; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+  for (let y = 0; y < h; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+}
+
+function drawAxis(ctx, w, h, color = 'rgba(0,212,255,0.3)') {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(20, 0); ctx.lineTo(20, h); ctx.stroke();
+}
+
+function getParams() {
+  return {
+    bits:     bitInput.value.replace(/[^01]/g, '').split('').map(Number),
+    mod:      document.querySelector('input[name="modType"]:checked').value,
+    fc:       parseFloat(sliderFreq.value),
+    amp:      parseFloat(sliderAmp.value),
+    bitRate:  parseInt(sliderBR.value),
+    delta:    parseFloat(sliderDelta.value),
+  };
+}
+
+// ── BIT DISPLAY ──
+function renderBitCells(bits) {
+  bitsDisplay.innerHTML = '';
+  bits.forEach(b => {
+    const d = document.createElement('div');
+    d.className = `bit-cell ${b ? 'b1' : 'b0'}`;
+    d.textContent = b;
+    bitsDisplay.appendChild(d);
+  });
+}
+
+// ── CARRIER CANVAS ──
+function drawCarrier(ctx, w, h, fc, amp) {
+  clearCanvas(cCarrier, ctx);
+  drawGrid(ctx, w, h);
+  drawAxis(ctx, w, h);
+
+  const color = '#00d4ff';
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 6;
+  ctx.beginPath();
+  for (let px = 20; px <= w; px++) {
+    const t = (px - 20) / (w - 20);
+    const y = h / 2 - amp * (h * 0.38) * Math.sin(2 * Math.PI * fc * t);
+    px === 20 ? ctx.moveTo(px, y) : ctx.lineTo(px, y);
+  }
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  ctx.fillStyle = 'rgba(0,212,255,0.55)';
+  ctx.font = '10px Share Tech Mono';
+  ctx.fillText(`f = ${fc} Hz`, 26, 14);
+}
+
+// ── DATA CANVAS ──
+function drawData(ctx, w, h, bits, bitRate) {
+  clearCanvas(cData, ctx);
+  drawGrid(ctx, w, h);
+  drawAxis(ctx, w, h);
+
+  const totalBits  = bits.length;
+  const bitW       = (w - 20) / totalBits;
+  const color      = '#00d4ff';
+  ctx.strokeStyle  = color;
+  ctx.lineWidth    = 2;
+
+  let prev = null;
+  bits.forEach((b, i) => {
+    const x0 = 20 + i * bitW;
+    const y  = b ? h * 0.2 : h * 0.8;
+    if (prev !== null && prev !== y) {
+      ctx.beginPath(); ctx.moveTo(x0, prev); ctx.lineTo(x0, y); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + bitW, y); ctx.stroke();
+
+    ctx.fillStyle = 'rgba(0,212,255,0.7)';
+    ctx.font = '11px Share Tech Mono';
+    ctx.fillText(b, x0 + bitW / 2 - 4, b ? h * 0.15 : h * 0.95);
+    prev = y;
+  });
+}
+
+// ── MODULATED CANVAS ──
+function drawModulated(ctx, w, h, bits, { mod, fc, amp, bitRate, delta }) {
+  clearCanvas(cModulated, ctx);
+  drawGrid(ctx, w, h);
+  drawAxis(ctx, w, h);
+
+  const color   = MOD_COLORS[mod];
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.shadowColor = color;
+  ctx.shadowBlur  = 8;
+
+  const totalBits = bits.length;
+  const bitDur    = (w - 20) / totalBits;
+
+  ctx.beginPath();
+  const N = (w - 20) * 4;   // samples
+  for (let n = 0; n <= N; n++) {
+    const px    = 20 + n * (w - 20) / N;
+    const t     = n / N;                  // 0..1 across full signal
+    const bi    = Math.min(Math.floor(t * totalBits), totalBits - 1);
+    const b     = bits[bi];
+    const tBit  = (t * totalBits) - bi;   // 0..1 within bit
+
+    let y;
+    switch (mod) {
+      case 'ASK': {
+        const A = b ? amp : amp * 0.1;
+        y = h / 2 - A * (h * 0.38) * Math.sin(2 * Math.PI * fc * t);
+        break;
+      }
+      case 'FSK': {
+        const f = b ? fc + delta : fc - delta;
+        y = h / 2 - amp * (h * 0.38) * Math.sin(2 * Math.PI * f * t);
+        break;
+      }
+      case 'PSK': {
+        const phase = b ? 0 : Math.PI;
+        y = h / 2 - amp * (h * 0.38) * Math.sin(2 * Math.PI * fc * t + phase);
+        break;
+      }
+      case 'QAM': {
+        // 4-QAM: dibits → símbolos (I, Q)
+        const dibitIdx = Math.floor(bi / 2) * 2;
+        const b0 = bits[dibitIdx]       ?? 0;
+        const b1 = bits[dibitIdx + 1]   ?? 0;
+        const I  = b0 ? 1 : -1;
+        const Q  = b1 ? 1 : -1;
+        const iComp = I * amp * Math.cos(2 * Math.PI * fc * t);
+        const qComp = Q * amp * Math.sin(2 * Math.PI * fc * t);
+        y = h / 2 - (iComp + qComp) * (h * 0.25);
+        break;
+      }
+    }
+    n === 0 ? ctx.moveTo(px, y) : ctx.lineTo(px, y);
+  }
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // bit separators
+  ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+  ctx.lineWidth   = 1;
+  ctx.setLineDash([4, 4]);
+  for (let i = 1; i < totalBits; i++) {
+    const x = 20 + i * bitDur;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = color;
+  ctx.font = '10px Share Tech Mono';
+  ctx.fillText(mod + ' — Señal modulada', 26, 14);
+}
+
+// ── CONSTELLATION ──
+function drawConstellation(ctx, w, h, bits, { mod, fc, amp }) {
+  clearCanvas(cConst, ctx);
+  const cx = w / 2, cy = h / 2;
+  const R  = Math.min(cx, cy) * 0.7;
+
+  // grid
+  drawGrid(ctx, w, h, 'rgba(255,255,255,0.04)');
+  // axes
+  ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke();
+
+  // unit circle
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  const color = MOD_COLORS[mod];
+
+  const dotMap = {};
+
+  if (mod === 'PSK') {
+    const symbols = [
+      { label: '1', I: Math.cos(0),       Q: Math.sin(0)       },
+      { label: '0', I: Math.cos(Math.PI), Q: Math.sin(Math.PI) },
+    ];
+    // axis labels
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.font = '10px Share Tech Mono';
+    ctx.fillText('I', w - 18, cy - 6);
+    ctx.fillText('Q', cx + 4, 12);
+
+    // draw all possible symbols (dim)
+    symbols.forEach(s => {
+      ctx.beginPath();
+      ctx.arc(cx + s.I * R, cy - s.Q * R, 6, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(191,127,255,0.15)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(191,127,255,0.3)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.3)';
+      ctx.font = '10px Share Tech Mono';
+      ctx.fillText(s.label, cx + s.I * R + 9, cy - s.Q * R + 4);
+    });
+
+    // mark used
+    bits.forEach(b => {
+      const s = symbols[b === 1 ? 0 : 1];
+      const key = `${s.I},${s.Q}`;
+      dotMap[key] = (dotMap[key] || 0) + 1;
+    });
+    Object.entries(dotMap).forEach(([k, cnt]) => {
+      const [i, q] = k.split(',').map(Number);
+      const px = cx + i * R, py = cy - q * R;
+      const grad = ctx.createRadialGradient(px, py, 0, px, py, 14);
+      grad.addColorStop(0, color);
+      grad.addColorStop(1, 'transparent');
+      ctx.beginPath(); ctx.arc(px, py, 14, 0, Math.PI * 2);
+      ctx.fillStyle = grad; ctx.fill();
+      ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2);
+      ctx.fillStyle = color; ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '9px Share Tech Mono';
+      ctx.fillText('×' + cnt, px + 9, py - 9);
+    });
+
+  } else if (mod === 'QAM') {
+    const R2 = R * 0.65;
+    const consts = [
+      { b0: 0, b1: 0, I: -1, Q:  1, label: '00' },
+      { b0: 0, b1: 1, I:  1, Q:  1, label: '01' },
+      { b0: 1, b1: 0, I: -1, Q: -1, label: '10' },
+      { b0: 1, b1: 1, I:  1, Q: -1, label: '11' },
+    ];
+
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.font = '10px Share Tech Mono';
+    ctx.fillText('I', w - 18, cy - 6);
+    ctx.fillText('Q', cx + 4, 12);
+
+    consts.forEach(s => {
+      ctx.beginPath();
+      ctx.arc(cx + s.I * R2, cy - s.Q * R2, 6, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,215,0,0.15)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,215,0,0.35)';
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      ctx.font = '10px Share Tech Mono';
+      ctx.fillText(s.label, cx + s.I * R2 + 9, cy - s.Q * R2 + 4);
+    });
+
+    // mark used dibits
+    for (let i = 0; i < bits.length - 1; i += 2) {
+      const b0 = bits[i], b1 = bits[i + 1];
+      const s = consts.find(c => c.b0 === b0 && c.b1 === b1);
+      if (!s) continue;
+      const key = s.label;
+      dotMap[key] = (dotMap[key] || 0) + 1;
+    }
+    Object.entries(dotMap).forEach(([label, cnt]) => {
+      const s = consts.find(c => c.label === label);
+      const px = cx + s.I * R2, py = cy - s.Q * R2;
+      const grad = ctx.createRadialGradient(px, py, 0, px, py, 14);
+      grad.addColorStop(0, color);
+      grad.addColorStop(1, 'transparent');
+      ctx.beginPath(); ctx.arc(px, py, 14, 0, Math.PI * 2);
+      ctx.fillStyle = grad; ctx.fill();
+      ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2);
+      ctx.fillStyle = color; ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '9px Share Tech Mono';
+      ctx.fillText('×' + cnt, px + 9, py - 9);
+    });
+  } else {
+    // ASK / FSK — mostrar diagrama informativo
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    ctx.font = '12px Share Tech Mono';
+    ctx.textAlign = 'center';
+    ctx.fillText('Constelación no aplica', cx, cy - 10);
+    ctx.fillText(`para ${mod}`, cx, cy + 12);
+    ctx.textAlign = 'left';
+  }
+
+  ctx.fillStyle = color;
+  ctx.font = '10px Share Tech Mono';
+  ctx.fillText(mod + ' — Constelación', 8, 14);
+}
+
+// ── SPECTRUM (FFT-like estimation) ──
+function drawSpectrum(ctx, w, h, bits, { mod, fc, amp, delta }) {
+  clearCanvas(cSpectrum, ctx);
+  drawGrid(ctx, w, h, 'rgba(255,255,255,0.04)');
+
+  const baseY = h - 24;
+  const pad   = 30;
+  const plotW  = w - pad * 2;
+
+  // axis
+  ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pad, 8); ctx.lineTo(pad, baseY); ctx.lineTo(w - pad, baseY); ctx.stroke();
+
+  ctx.fillStyle = 'rgba(255,255,255,0.3)';
+  ctx.font = '10px Share Tech Mono';
+  ctx.fillText('f (Hz)', w - pad - 30, baseY + 16);
+  ctx.fillText('|X(f)|', pad + 2, 20);
+
+  const color = MOD_COLORS[mod];
+
+  // Frequency components per modulation
+  let freqs = [];
+  const bw = 2; // visual bandwidth
+  switch (mod) {
+    case 'ASK':
+      freqs = [
+        { f: fc, mag: 0.8 },
+        { f: fc - 2, mag: 0.35 },
+        { f: fc + 2, mag: 0.35 },
+        { f: fc - 4, mag: 0.15 },
+        { f: fc + 4, mag: 0.15 },
+      ];
+      break;
+    case 'FSK':
+      freqs = [
+        { f: fc - delta, mag: 0.7 },
+        { f: fc + delta, mag: 0.7 },
+        { f: fc - delta - 2, mag: 0.25 },
+        { f: fc + delta + 2, mag: 0.25 },
+      ];
+      break;
+    case 'PSK':
+      freqs = [
+        { f: fc, mag: 0.6 },
+        { f: fc - 2, mag: 0.5 },
+        { f: fc + 2, mag: 0.5 },
+        { f: fc - 4, mag: 0.2 },
+        { f: fc + 4, mag: 0.2 },
+      ];
+      break;
+    case 'QAM':
+      freqs = [
+        { f: fc, mag: 0.7 },
+        { f: fc - 1.5, mag: 0.55 },
+        { f: fc + 1.5, mag: 0.55 },
+        { f: fc - 3, mag: 0.3 },
+        { f: fc + 3, mag: 0.3 },
+        { f: fc - 5, mag: 0.1 },
+        { f: fc + 5, mag: 0.1 },
+      ];
+      break;
+  }
+
+  const fMin = 0, fMax = fc * 2 + delta + 6;
+  const fToX = f => pad + ((f - fMin) / (fMax - fMin)) * plotW;
+
+  // draw Gaussian-shaped peaks
+  freqs.forEach(({ f, mag }) => {
+    const px = fToX(f);
+    const peakH = (baseY - 30) * mag;
+    const sigma = plotW * 0.025;
+
+    ctx.beginPath();
+    for (let x = Math.max(pad, px - sigma * 4); x <= Math.min(w - pad, px + sigma * 4); x++) {
+      const exponent = -((x - px) ** 2) / (2 * sigma ** 2);
+      const y = baseY - peakH * Math.exp(exponent);
+      x === Math.max(pad, px - sigma * 4) ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.lineTo(Math.min(w - pad, px + sigma * 4), baseY);
+    ctx.closePath();
+    const grad = ctx.createLinearGradient(px, baseY - peakH, px, baseY);
+    grad.addColorStop(0, color + 'cc');
+    grad.addColorStop(1, color + '11');
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let x = Math.max(pad, px - sigma * 4); x <= Math.min(w - pad, px + sigma * 4); x++) {
+      const exponent = -((x - px) ** 2) / (2 * sigma ** 2);
+      const y = baseY - peakH * Math.exp(exponent);
+      x === Math.max(pad, px - sigma * 4) ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.font = '9px Share Tech Mono';
+    ctx.textAlign = 'center';
+    ctx.fillText(f + 'Hz', px, baseY - peakH - 6);
+    ctx.textAlign = 'left';
+  });
+
+  ctx.fillStyle = color;
+  ctx.font = '10px Share Tech Mono';
+  ctx.fillText(mod + ' — Espectro', 8, 14);
+}
+
+// ── MAIN MODULATE ──
+function modulate() {
+  const params = getParams();
+  const { bits, mod, fc, amp, bitRate, delta } = params;
+
+  if (bits.length === 0) return;
+
+  renderBitCells(bits);
+
+  infoMod.textContent  = mod;
+  infoBits.textContent = bits.length;
+  infoFreq.textContent = fc + ' Hz';
+  infoAmp.textContent  = amp.toFixed(2);
+  infoBR.textContent   = bitRate + ' b/s';
+
+  const ctxC = cCarrier.getContext('2d');
+  const ctxD = cData.getContext('2d');
+  const ctxM = cModulated.getContext('2d');
+  const ctxCo = cConst.getContext('2d');
+  const ctxSp = cSpectrum.getContext('2d');
+
+  // resize all
+  [cCarrier, cData, cModulated, cConst, cSpectrum].forEach(c => resizeCanvas(c));
+
+  drawCarrier(ctxC, cCarrier.clientWidth, cCarrier.clientHeight, fc, amp);
+  drawData(ctxD, cData.clientWidth, cData.clientHeight, bits, bitRate);
+  drawModulated(ctxM, cModulated.clientWidth, cModulated.clientHeight, bits, params);
+  drawConstellation(ctxCo, cConst.clientWidth, cConst.clientHeight, bits, params);
+  drawSpectrum(ctxSp, cSpectrum.clientWidth, cSpectrum.clientHeight, bits, params);
+}
+
+// ── VALIDATION ──
+function validateBits() {
+  const val = bitInput.value;
+  const valid = /^[01]+$/.test(val) && val.length > 0;
+  bitInput.classList.toggle('error', !valid);
+  bitError.classList.toggle('visible', !valid);
+  return valid;
+}
+
+// ── EVENTS ──
+bitInput.addEventListener('input', () => {
+  validateBits();
+  modulate();
+});
+
+document.querySelectorAll('input[name="modType"]').forEach(r => {
+  r.addEventListener('change', () => {
+    fskGroup.style.display = r.value === 'FSK' ? 'block' : 'none';
+    modulate();
+  });
+});
+
+function bindSlider(slider, display, suffix, cb) {
+  slider.addEventListener('input', () => {
+    display.textContent = parseFloat(slider.value).toFixed(suffix === '' ? 2 : 0) + (suffix || '');
+    if (cb) cb();
+    modulate();
+  });
+}
+
+bindSlider(sliderFreq,  valFreq,  ' Hz', null);
+bindSlider(sliderAmp,   valAmp,   '',    null);
+bindSlider(sliderBR,    valBR,    ' b/s',null);
+bindSlider(sliderDelta, valDelta, ' Hz', null);
+
+btnRandom.addEventListener('click', () => {
+  const len = Math.floor(Math.random() * 8) + 4;
+  bitInput.value = Array.from({ length: len }, () => Math.round(Math.random())).join('');
+  validateBits();
+  modulate();
+});
+
+btnModulate.addEventListener('click', () => {
+  if (validateBits()) modulate();
+});
+
+// keyboard navigation
+bitInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { if (validateBits()) modulate(); }
+});
+
+// resize
+window.addEventListener('resize', modulate);
+
+// ── INIT ──
+modulate();
+</script>
+</body>
+</html>
